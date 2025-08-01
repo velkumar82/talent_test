@@ -1,0 +1,60 @@
+﻿Q. What is the primary function of an operating system?
+A. To manage hardware resources
+B. To compile code
+C. To design user interfaces
+D. To store data permanently
+B.*
+
+Q. Which data structure uses LIFO (Last In, First Out) order?
+A. Queue
+B. Stack*
+C. Linked List
+D. Tree
+
+Q. What does HTML stand for?
+A. Hyper Text Markup Language*
+B. High Transfer Machine Language
+C. Hyperlink Text Management Language
+D. Home Tool Markup Language
+
+Q. In Python, which keyword is used to define a function?
+A. func
+B. define
+C. def*
+D. function
+
+Q. What is the time complexity of binary search?
+A. O(n)
+B. O(log n)*
+C. O(n^2)
+D. O(1)
+
+Q. Which protocol is used for secure web browsing?
+A. HTTP
+B. FTP
+C. HTTPS*
+D. SMTP
+
+Q. What is the purpose of a firewall in network security?
+A. To encrypt data
+B. To filter network traffic*
+C. To store passwords
+D. To manage databases
+
+Q. Which of the following is a NoSQL database?
+A. MySQL
+B. PostgreSQL
+C. MongoDB*
+D. Oracle
+
+Q. What does CPU stand for?
+A. Central Processing Unit*
+B. Control Program Utility
+C. Computer Power Unit
+D. Core Processing Unit
+
+Q. Which sorting algorithm has the best average-case time complexity?
+A. Bubble Sort
+B. Selection Sort
+C. Quick Sort*
+D. Insertion Sort

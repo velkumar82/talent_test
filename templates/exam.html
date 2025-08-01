@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Talent Test - Exam</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #f8f9fa;
+    }
+    .question-card {
+      max-width: 800px;
+      margin: auto;
+    }
+    .btn-group {
+      justify-content: space-between;
+    }
+    #timer {
+      font-weight: bold;
+      color: #dc3545;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+  <div class="container">
+       <center> <a class="navbar-brand" href="#">NSCET - RISE 2025(Recognition of Intelligent Students Excellence)</a></center>
+        <span class="navbar-text ms-auto" id="timer">Loading timer...</span>
+  </div>
+</nav>
+
+<div class="container mt-5">
+  <div id="examContent" class="question-card card shadow-sm p-4">
+    <div id="questionContainer"></div>
+    <div class="mt-4 d-flex justify-content-between">
+      <button class="btn btn-secondary" id="prevBtn">← Previous</button>
+      <div>
+        <button class="btn btn-warning d-none" id="skipBtn">Skip Question</button>
+        <button class="btn btn-success d-none" id="submitAnswerBtn">Submit Answer →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container mt-5 d-none" id="thankYouSection">
+  <div class="card p-5 text-center shadow-sm">
+    <h2 class="text-success">Congratulations</h2>
+    <p>You have completed the Talent Test. Your responses have been recorded.</p>
+  </div>
+</div>
+
+<script>
+  const questions = <?php echo json_encode($_SESSION['questions']); ?>;
+  const examDurationInMinutes = <?php echo (int)$_SESSION['duration']; ?>;
+
+  let current = 0;
+  let total = questions.length;
+  let answers = {}; // question_id => option_letter
+
+  const questionContainer = document.getElementById('questionContainer');
+  const prevBtn = document.getElementById('prevBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const submitAnswerBtn = document.getElementById('submitAnswerBtn');
+  const examContent = document.getElementById('examContent');
+  const thankYouSection = document.getElementById('thankYouSection');
+  const timerDisplay = document.getElementById('timer');
+
+  // Timer Logic
+  let timeRemaining = examDurationInMinutes * 60;
+  const timerInterval = setInterval(() => {
+    if (timeRemaining <= 0) {
+      clearInterval(timerInterval);
+      endExam();
+      return;
+    }
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    timerDisplay.textContent = `Time Left: ${minutes}:${seconds.toString().padStart(2, '0')}`;
+    timeRemaining--;
+  }, 1000);
+
+  function renderQuestion() {
+    if (current >= total) {
+      endExam();
+      return;
+    }
+
+    const q = questions[current];
+    const qID = q.id;
+
+    questionContainer.innerHTML = `
+      <h6 class="text-muted mb-2">Subject: ${q.subject ?? 'General'}</h6>
+      <h5>Question ${current + 1} of ${total}</h5>
+      <p class="fw-bold">${q.question_text}</p>
+      ${renderOptions(q)}
+    `;
+
+    prevBtn.disabled = current === 0;
+
+    if (answers[qID]) {
+      const selectedInput = document.querySelector(`input[data-option="${answers[qID]}"]`);
+      if (selectedInput) selectedInput.checked = true;
+    }
+
+    updateButtons();
+    document.querySelectorAll('input[name="option"]').forEach(input => {
+      input.addEventListener('change', updateButtons);
+    });
+    enableRadioUnselect();
+  }
+
+  function renderOptions(q) {
+    const options = ['option_a', 'option_b', 'option_c', 'option_d'];
+    const letters = ['A', 'B', 'C', 'D'];
+    return options.map((opt, idx) => `
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="option" 
+               value="${q[opt]}" data-option="${letters[idx]}" id="${opt}">
+        <label class="form-check-label" for="${opt}">${q[opt]}</label>
+      </div>
+    `).join('');
+  }
+
+  function updateButtons() {
+    const selected = document.querySelector('input[name="option"]:checked');
+    if (selected) {
+      skipBtn.classList.add('d-none');
+      submitAnswerBtn.classList.remove('d-none');
+    } else {
+      skipBtn.classList.remove('d-none');
+      submitAnswerBtn.classList.add('d-none');
+    }
+  }
+
+  function enableRadioUnselect() {
+    let radios = document.querySelectorAll('input[type="radio"][name="option"]');
+    radios.forEach(radio => {
+      radio.addEventListener('mousedown', function (e) {
+        this.wasChecked = this.checked;
+      });
+
+      radio.addEventListener('click', function (e) {
+        if (this.wasChecked) {
+          e.preventDefault();
+          const clone = this.cloneNode(true);
+          clone.checked = false;
+          this.parentNode.replaceChild(clone, this);
+          delete answers[questions[current].id];
+          enableRadioUnselect();
+          updateButtons();
+        } else {
+          answers[questions[current].id] = this.getAttribute('data-option');
+          updateButtons();
+        }
+
+        radios.forEach(r => r.wasChecked = false);
+      });
+    });
+  }
+
+  function endExam() {
+    examContent.classList.add('d-none');
+    thankYouSection.classList.remove('d-none');
+    clearInterval(timerInterval);
+
+    // Submit answers to server
+    fetch('submit_answers.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(answers)
+    }).then(res => res.json())
+      .then(data => console.log('Submitted:', data))
+      .catch(err => console.error('Submit error:', err));
+  }
+
+  prevBtn.addEventListener('click', () => {
+    if (current > 0) {
+      current--;
+      renderQuestion();
+    }
+  });
+
+  skipBtn.addEventListener('click', () => {
+    current++;
+    renderQuestion();
+  });
+
+  submitAnswerBtn.addEventListener('click', () => {
+    const selected = document.querySelector('input[name="option"]:checked');
+    if (selected) {
+      answers[questions[current].id] = selected.getAttribute('data-option');
+    }
+    current++;
+    renderQuestion();
+  });
+
+  renderQuestion(); // Start rendering
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
